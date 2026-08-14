@@ -2,6 +2,7 @@ const { useEffect, useState } = React;
 
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz".split("");
 const MAX_WRONG_GUESSES = 6;
+const SCORE_STORAGE_KEY = "hangman-words-solved";
 const CATEGORIES = {
   animals: {
     label: "Animals",
@@ -52,6 +53,7 @@ function HangmanDrawing({ mistakes }) {
 function App() {
   const [category, setCategory] = useState("animals");
   const [word, setWord] = useState(() => chooseWord("animals"));
+  const [score, setScore] = useState(() => Number(window.localStorage.getItem(SCORE_STORAGE_KEY)) || 0);
   const [guesses, setGuesses] = useState([]);
   const [showHint, setShowHint] = useState(false);
   const [hint, setHint] = useState("");
@@ -81,6 +83,15 @@ function App() {
   const newGame = () => {
     loadWord(category, word);
   };
+
+  useEffect(() => {
+    if (!solved) return;
+    setScore((currentScore) => {
+      const nextScore = currentScore + 1;
+      window.localStorage.setItem(SCORE_STORAGE_KEY, nextScore);
+      return nextScore;
+    });
+  }, [solved, word]);
 
   const requestHint = async () => {
     setShowHint(true);
@@ -121,6 +132,7 @@ function App() {
         <p className="eyebrow">WORD GAME</p>
         <h1>Hangman</h1>
         <p className="subtitle">Guess the word before the drawing is complete.</p>
+        <p className="score" aria-live="polite">Words solved: <strong>{score}</strong></p>
       </header>
 
       <div className="game-board">
