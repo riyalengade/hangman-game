@@ -1,19 +1,34 @@
 const { useEffect, useState } = React;
 
-const WORDS = [
-  { word: "javascript", hint: "A language that makes web pages interactive" },
-  { word: "react", hint: "A JavaScript library for building interfaces" },
-  { word: "rainbow", hint: "A colorful arc that can appear after rain" },
-  { word: "mountain", hint: "A very tall natural landform" },
-  { word: "puzzle", hint: "A problem designed to test your ingenuity" },
-  { word: "sunshine", hint: "Bright light and warmth from the sun" },
-];
-
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz".split("");
 const MAX_WRONG_GUESSES = 6;
+const CATEGORIES = {
+  animals: {
+    label: "Animals",
+    words: ["anteater", "armadillo", "badger", "beaver", "camel", "cheetah", "dolphin", "elephant", "ferret", "flamingo", "frog", "giraffe", "hedgehog", "hippopotamus", "kangaroo", "lemur", "leopard", "meerkat", "octopus", "otter", "pangolin", "raccoon", "sloth", "tortoise", "zebra"],
+  },
+  birds: {
+    label: "Birds",
+    words: ["albatross", "blue jay", "canary", "cardinal", "cockatoo", "crane", "eagle", "falcon", "flamingo", "goldfinch", "hawk", "hummingbird", "kingfisher", "magpie", "nightingale", "oriole", "ostrich", "owl", "parakeet", "peacock", "pelican", "penguin", "robin", "sparrow", "woodpecker"],
+  },
+  plants: {
+    label: "Plants",
+    words: ["aloe vera", "azalea", "bamboo", "bluebell", "cactus", "carnation", "dahlia", "dandelion", "fern", "gardenia", "hibiscus", "ivy", "jasmine", "lavender", "lilac", "magnolia", "marigold", "orchid", "palm tree", "peony", "rose", "sunflower", "tulip", "venus flytrap", "zinnia"],
+  },
+  weather: {
+    label: "Weather",
+    words: ["blizzard", "cloud", "cyclone", "dew", "drizzle", "fog", "frost", "hail", "heatwave", "hurricane", "ice storm", "lightning", "mist", "monsoon", "rainbow", "rainstorm", "sleet", "snowflake", "sunshine", "thunder", "thunderstorm", "tornado", "wind", "whirlwind", "wind chill"],
+  },
+  paintColors: {
+    label: "Paint colors",
+    words: ["amber", "apricot", "aqua", "black", "burnt sienna", "cerulean", "cobalt blue", "coral", "crimson", "emerald", "goldenrod", "indigo", "ivory", "lavender", "magenta", "ochre", "olive green", "peach", "periwinkle", "rosewood", "saffron", "scarlet", "teal", "turquoise", "vermilion"],
+  },
+};
 
-function pickWord(previousWord) {
-  const choices = WORDS.filter(({ word }) => word !== previousWord);
+const isGuessableLetter = (character) => /^[a-z]$/.test(character);
+
+function chooseWord(category, previousWord) {
+  const choices = CATEGORIES[category].words.filter((word) => word !== previousWord);
   return choices[Math.floor(Math.random() * choices.length)];
 }
 
@@ -35,15 +50,28 @@ function HangmanDrawing({ mistakes }) {
 }
 
 function App() {
-  const [challenge, setChallenge] = useState(() => pickWord());
+  const [category, setCategory] = useState("animals");
+  const [word, setWord] = useState(() => chooseWord("animals"));
   const [guesses, setGuesses] = useState([]);
   const [showHint, setShowHint] = useState(false);
+  const [hint, setHint] = useState("");
+  const [isLoadingHint, setIsLoadingHint] = useState(false);
 
-  const { word, hint } = challenge;
   const wrongGuesses = guesses.filter((letter) => !word.includes(letter));
-  const solved = word.split("").every((letter) => guesses.includes(letter));
+  const solved = word.length > 0 && word.split("").every((letter) => !isGuessableLetter(letter) || guesses.includes(letter));
   const lost = wrongGuesses.length >= MAX_WRONG_GUESSES;
   const gameOver = solved || lost;
+
+  const loadWord = (selectedCategory, previousWord = "") => {
+    setGuesses([]);
+    setShowHint(false);
+    setHint("");
+    setWord(chooseWord(selectedCategory, previousWord));
+  };
+
+  useEffect(() => {
+    loadWord(category);
+  }, [category]);
 
   const guessLetter = (letter) => {
     if (gameOver || guesses.includes(letter)) return;
@@ -51,9 +79,25 @@ function App() {
   };
 
   const newGame = () => {
-    setChallenge((current) => pickWord(current.word));
-    setGuesses([]);
-    setShowHint(false);
+    loadWord(category, word);
+  };
+
+  const requestHint = async () => {
+    setShowHint(true);
+    if (hint || !word) return;
+
+    setIsLoadingHint(true);
+    try {
+      const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+      if (!response.ok) throw new Error("No definition found.");
+      const entries = await response.json();
+      const definition = entries[0]?.meanings?.[0]?.definitions?.[0]?.definition;
+      setHint(definition || "No definition is available for this word.");
+    } catch (hintError) {
+      setHint("No definition is available for this word.");
+    } finally {
+      setIsLoadingHint(false);
+    }
   };
 
   useEffect(() => {
@@ -86,17 +130,23 @@ function App() {
         </div>
 
         <div className="play-panel">
+          <label className="category-picker">
+            <span>Category</span>
+            <select value={category} onChange={(event) => setCategory(event.target.value)}>
+              {Object.entries(CATEGORIES).map(([key, details]) => <option key={key} value={key}>{details.label}</option>)}
+            </select>
+          </label>
           {showHint ? (
-            <p className="hint"><span>Hint</span>{hint}</p>
+            <p className="hint"><span>Hint</span>{isLoadingHint ? "Looking up a definition..." : hint}</p>
           ) : (
-            <button type="button" className="hint-button" onClick={() => setShowHint(true)}>
+            <button type="button" className="hint-button" onClick={requestHint}>
               Show hint
             </button>
           )}
           <div className="word" aria-label="Word to guess">
             {word.split("").map((letter, index) => (
-              <span className="letter-slot" key={`${letter}-${index}`}>
-                {guesses.includes(letter) || lost ? letter.toUpperCase() : ""}
+              <span className={isGuessableLetter(letter) ? "letter-slot" : "word-separator"} key={`${letter}-${index}`}>
+                {isGuessableLetter(letter) ? (guesses.includes(letter) || lost ? letter.toUpperCase() : "") : letter}
               </span>
             ))}
           </div>

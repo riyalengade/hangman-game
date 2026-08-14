@@ -1,6 +1,10 @@
 # Hangman Game
 
-A small React-based Hangman game. It has a drawn gallows, a word to uncover, an on-screen alphabet, keyboard support, win/loss feedback, and a restart button.
+A small React-based Hangman game. It has a drawn gallows, category selection, curated word lists, optional dictionary hints, an on-screen alphabet, keyboard support, win/loss feedback, and a restart button.
+
+Each category has 25 reviewed words in `app.js`: Animals, Birds, Plants, Weather, and Paint Colors. Add more words to a category's `words` array as the game grows.
+
+Optional definitions come from the [Free Dictionary API](https://dictionaryapi.dev/), so an internet connection is only required when a player requests a hint.
 
 ## Run it
 
