@@ -2,28 +2,23 @@ Sample Hangman game made for curriculum for Girls Who Code Columbus.
 
 🔤 Building Hangman: A Student Coding Guide
 Welcome, future developers! In this guide, you will learn how text-based word guessing games like Hangman work behind the scenes using HTML, CSS, and JavaScript. By the end, you'll understand string manipulation, letter arrays, state tracking, and dynamic visual canvas updates.
+
 🧭 Lesson 1: Game State & Variables
 Unlike grid maps or continuous coordinate screens, a word game relies heavily on state management—keeping track of secret words, guessed letters, and remaining attempts.
-Variable Name
-Data Type
-Purpose
-selectedWord
-String
-The target word the player needs to guess (e.g., "JAVASCRIPT")
-guessedLetters
-Array
-Holds every letter the player has picked (e.g., ['A', 'E', 'S'])
-wrongGuesses
-Number
-Counts incorrect attempts to draw the hangman figure step-by-step
-maxLives
-Number
-Maximum allowed incorrect guesses (usually 6 body parts)
 
+| Variable Name | Data Type | Purpose |
+| --- | --- | --- |
+| selectedWord | String | The target word the player needs to guess (e.g., "JAVASCRIPT") |
+| guessedLetters | Array | Holds every letter the player has picked (e.g., ['A', 'E', 'S']) |
+| wrongGuesses | Number | Counts incorrect attempts to draw the hangman figure step-by-step |
+| maxLives | Number | Maximum allowed incorrect guesses (usually 6 body parts) |
 
 
 🔤 Lesson 2: Displaying Word Blanks
 We split the secret word into individual characters and check if each letter has been guessed. If yes, we reveal it; if not, we display an underscore (_).
+
+```js
+
 const wordDisplay = document.getElementById('wordDisplay');
 const selectedWord = "HANGMAN";
 const guessedLetters = ['H', 'A'];
@@ -40,11 +35,13 @@ function displayWord() {
 
 displayWord(); // Output: H A _ _ M A _
 
-
+```
 
 
 ⌨️ Lesson 3: Interactive On-Screen Keyboard
 To prevent invalid keypresses, we generate a virtual A–Z keyboard. Clicking a letter disables its button and triggers game logic.
+
+```js
 const keyboard = document.getElementById('keyboard');
 
 function createKeyboard() {
@@ -75,11 +72,12 @@ function handleGuess(letter, button) {
 }
 
 createKeyboard();
-
+```
 
 
 🎨 Lesson 4: Drawing the Hangman (HTML5 Canvas)
 Each incorrect guess draws one part of the stick figure on an HTML5 <canvas>.
+```js
 const canvas = document.getElementById('hangmanCanvas');
 const ctx = canvas.getContext('2d');
 
@@ -110,11 +108,12 @@ function drawHangmanPart(step) {
       break;
   }
 }
-
+```
 
 
 🏆 Lesson 5: Win & Loss Logic
 After every guess, we verify whether all letters have been revealed or if the max lives threshold has been hit.
+```js
 function checkWinCondition() {
   const hasWon = selectedWord
     .split('')
@@ -132,7 +131,7 @@ function checkLossCondition() {
     resetGame();
   }
 }
-
+```
 
 
 🎯 Challenges & Customization Ideas
